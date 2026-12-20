@@ -1,7 +1,7 @@
 import React from 'react';
 import {StyleSheet} from 'react-native';
 import {useSelector} from 'react-redux';
-import {FAB, Portal} from 'react-native-paper';
+import {FAB} from 'react-native-paper';
 
 import {COLORS, SPACINGS} from '../../core/theme';
 
@@ -19,24 +19,22 @@ const MapInfoButton = ({onPress, buildingCoords}) => {
   };
 
   return (
-    <Portal>
-      <FAB
-        style={[
-          styles.fab,
-          {backgroundColor: enabled ? COLORS.primary : COLORS.disabled},
-        ]}
-        disabled={!enabled}
-        color={COLORS.light}
-        animated={false}
-        onPress={handleInfoPress}
-        icon={() => <Icon name="save" size={25} color="white" />}
-        theme={{
-          colors: {
-            primary: enabled ? COLORS.accent : COLORS.lightGrey,
-          },
-        }}
-      />
-    </Portal>
+    <FAB
+      style={[
+        styles.fab,
+        {backgroundColor: enabled ? COLORS.primary : COLORS.disabled},
+      ]}
+      disabled={!enabled}
+      color={COLORS.light}
+      animated={false}
+      onPress={handleInfoPress}
+      icon={() => <Icon name="save" size={25} color="white" />}
+      theme={{
+        colors: {
+          primary: enabled ? COLORS.accent : COLORS.lightGrey,
+        },
+      }}
+    />
   );
 };
 

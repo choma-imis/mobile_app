@@ -1,15 +1,15 @@
 import { View, Pressable } from "react-native";
 import React, { memo, useState } from "react";
-import { Divider, Text, Subheading } from "react-native-paper";
+import { Button, Chip, Divider, Text, Subheading } from "react-native-paper";
 import { COLORS } from "../../core/theme";
 import { StyleSheet } from "react-native";
 import dayjs from "dayjs";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 import { useSelector } from "react-redux";
 
-const ApplicationListCard = ({ item, onCall, onLocation, onStart }) => {
+const ApplicationListCard = ({ item, onCall, onLocation, onStart, onResolveAnf }) => {
   const [expanded, setExpanded] = useState(true);
-  console.log("Item!!", item);
+  const isAnf = Boolean(item?.is_anf);
   const formatSize = (value) => {
     if (!value) return "N/A"; // Handle undefined or null values
     return value.startsWith("{") ? value.replace(/[{}]/g, "") : value;
@@ -25,6 +25,15 @@ const ApplicationListCard = ({ item, onCall, onLocation, onStart }) => {
         <Subheading style={styles.title} numberOfLines={1}>{`${getLabel(
           "Application ID"
         )}: #${item?.id ? item?.id : "N/A"} `}</Subheading>
+        {isAnf ? (
+          <Chip
+            compact
+            style={styles.anfChip}
+            textStyle={styles.anfChipText}
+          >
+            ANF
+          </Chip>
+        ) : null}
         <Icon name={expanded ? "chevron-up" : "chevron-down"} size={22} />
       </Pressable>
 
@@ -107,6 +116,35 @@ const ApplicationListCard = ({ item, onCall, onLocation, onStart }) => {
                 : "N/A"}
             </Text>
           </View>
+          {isAnf ? (
+            <View style={styles.anfBox}>
+              <Text style={styles.anfTitle}>
+                Address Not Found (ANF)
+              </Text>
+              <View style={styles.rowCompact}>
+                <Text style={styles.anfLabel}>ANF Locality: </Text>
+                <Text style={styles.text}>
+                  {item?.anf_locality || "N/A"}
+                </Text>
+              </View>
+              <View style={styles.rowCompact}>
+                <Text style={styles.anfLabel}>Nearest Locality: </Text>
+                <Text style={styles.text}>
+                  {item?.anf_nearest_locality || "N/A"}
+                </Text>
+              </View>
+              {onResolveAnf ? (
+                <Button
+                  mode="contained"
+                  icon="map-marker-check"
+                  style={styles.resolveBtn}
+                  onPress={onResolveAnf}
+                >
+                  Resolve ANF on Map
+                </Button>
+              ) : null}
+            </View>
+          ) : null}
         </>
       )}
       <Divider />
@@ -166,6 +204,42 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-around",
+  },
+  anfChip: {
+    backgroundColor: "#FDECEC",
+    marginRight: 6,
+  },
+  anfChipText: {
+    color: "#B42318",
+    fontWeight: "700",
+    fontSize: 12,
+  },
+  anfBox: {
+    backgroundColor: "#FFF6ED",
+    borderWidth: 1,
+    borderColor: "#FDB022",
+    borderRadius: 8,
+    padding: 10,
+    marginBottom: 10,
+  },
+  anfTitle: {
+    fontWeight: "700",
+    color: "#B54708",
+    marginBottom: 4,
+  },
+  anfLabel: {
+    fontWeight: "600",
+    color: COLORS.darkGrey,
+  },
+  rowCompact: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginVertical: 3,
+    flexWrap: "wrap",
+  },
+  resolveBtn: {
+    marginTop: 8,
+    backgroundColor: "#B54708",
   },
 });
 

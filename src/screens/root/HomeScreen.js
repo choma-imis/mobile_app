@@ -139,7 +139,7 @@ const HomeScreen = ({ navigation }) => {
           }}
         >
           <View style={[styles.dbContainer]}>
-            {permissions["building-survey"] && (
+            {permissions?.["building-survey"] && (
               <>
                 <DashboardTile
                   title={getLabel("Building Map")}
@@ -147,25 +147,31 @@ const HomeScreen = ({ navigation }) => {
                   onPress={() => navigateTo(ROUTES.building_map, {})}
                 />
 
-                {/* <DashboardTile
-              title={'Containment Map'}
-              image={IMAGES.containment}
-              onPress={() => navigateTo(ROUTES.containment_map, {})}
-            /> */}
-
                 <DashboardTile
                   title={getLabel("Buildings Data")}
                   image={IMAGES.buildings_data}
                   onPress={() => navigateTo(ROUTES.building_data, {})}
                 />
-
-                {/* <DashboardTile
-              title={'Containments Data'}
-              image={IMAGES.containment_data}
-              onPress={() => navigateTo(ROUTES.containment_data, {})}
-            /> */}
               </>
             )}
+
+            <DashboardTile
+              title={getLabel("Add Household")}
+              image={IMAGES.land}
+              onPress={() => navigateTo(ROUTES.add_household, {})}
+            />
+
+            <DashboardTile
+              title={getLabel("Household Data")}
+              image={IMAGES.buildings_data}
+              onPress={() => navigateTo(ROUTES.household_data, {})}
+            />
+
+            <DashboardTile
+              title={getLabel("Water & Sewer")}
+              image={IMAGES.containment}
+              onPress={() => navigateTo(ROUTES.water_sewer_customers, {})}
+            />
             {/* {permissions['save-assessment'] && (
             <DashboardTile
               title={'Containment Assessment'}
@@ -175,7 +181,7 @@ const HomeScreen = ({ navigation }) => {
               }
             />
           )} */}
-            {permissions["save-emptying-service"] && (
+            {permissions?.["save-emptying-service"] && (
               <DashboardTile
                 title={getLabel("Emptying Service")}
                 image={IMAGES.emptying}
@@ -184,14 +190,21 @@ const HomeScreen = ({ navigation }) => {
                 }
               />
             )}
-            {permissions["sewer-connection"] && (
+            {permissions?.["sludge-collection"] && (
+              <DashboardTile
+                title={getLabel("Sludge Collection")}
+                image={IMAGES.sludge}
+                onPress={() => navigateTo(ROUTES.sludge_collection_list)}
+              />
+            )}
+            {permissions?.["sewer-connection"] && (
               <DashboardTile
                 title={getLabel("Sewer Map")}
                 image={IMAGES.emptying}
                 onPress={() => navigateTo(ROUTES.sewage_map)}
               />
             )}
-            {permissions["sewer-connection"] && (
+            {permissions?.["sewer-connection"] && (
               <DashboardTile
                 title={getLabel("Sewer Data")}
                 image={IMAGES.assessment}

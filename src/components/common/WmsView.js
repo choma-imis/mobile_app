@@ -1,10 +1,23 @@
 import React from "react";
-import { StyleSheet, TouchableOpacity } from "react-native";
-import { Dialog, Divider, Portal } from "react-native-paper";
-import { Checkbox, Text } from "react-native-paper";
+import { ScrollView, StyleSheet, TouchableOpacity } from "react-native";
+import { Dialog, Divider, Portal, Checkbox, Text } from "react-native-paper";
 import { useSelector } from "react-redux";
 
 import { COLORS } from "../../core/theme";
+
+const LayerRow = ({ label, checked, onPress }) => (
+  <TouchableOpacity
+    style={styles.checkboxRow}
+    activeOpacity={0.9}
+    onPress={onPress}
+  >
+    <Checkbox
+      color={COLORS.primary}
+      status={checked ? "checked" : "unchecked"}
+    />
+    <Text style={styles.text}>{label}</Text>
+  </TouchableOpacity>
+);
 
 const WmsView = ({
   mode,
@@ -13,12 +26,19 @@ const WmsView = ({
   onWmsPress,
   onRoadWmsPress,
   onWardWmsPress,
+  onContainmentWmsPress,
+  onSewerWmsPress,
+  onWaterSupplyWmsPress,
   isWmsOn,
   isRoadWmsOn,
   isWardWmsOn,
+  isContainmentWmsOn,
+  isSewerWmsOn,
+  isWaterSupplyWmsOn,
 }) => {
   const { contentsLabel } = useSelector((state) => state.auth);
   const getLabel = (key) => contentsLabel?.[key] || key;
+
   return (
     <Portal>
       <Dialog
@@ -33,44 +53,54 @@ const WmsView = ({
           </Dialog.Title>
 
           <Divider />
-          <TouchableOpacity
-            style={styles.checkboxRow}
-            activeOpacity={0.9}
-            onPress={onWmsPress}
-          >
-            <Checkbox
-              color={COLORS.primary}
-              status={isWmsOn ? "checked" : "unchecked"}
-            />
-            <Text style={styles.text}>
-              {mode === "Building"
-                ? getLabel("Building")
-                : getLabel("Containment")}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.checkboxRow}
-            activeOpacity={0.9}
-            onPress={onRoadWmsPress}
-          >
-            <Checkbox
-              color={COLORS.primary}
-              status={isRoadWmsOn ? "checked" : "unchecked"}
-            />
-            <Text style={styles.text}>{getLabel("Road")}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.checkboxRow}
-            activeOpacity={0.9}
-            onPress={onWardWmsPress}
-          >
-            <Checkbox
-              color={COLORS.primary}
-              style={styles.checkBox}
-              status={isWardWmsOn ? "checked" : "unchecked"}
-            />
-            <Text style={styles.text}>{getLabel("Ward")}</Text>
-          </TouchableOpacity>
+          <ScrollView style={styles.list}>
+            {onWmsPress && (
+              <LayerRow
+                label={
+                  mode === "Containment"
+                    ? getLabel("Containment")
+                    : getLabel("Building")
+                }
+                checked={isWmsOn}
+                onPress={onWmsPress}
+              />
+            )}
+            {onContainmentWmsPress && (
+              <LayerRow
+                label={getLabel("Containment")}
+                checked={isContainmentWmsOn}
+                onPress={onContainmentWmsPress}
+              />
+            )}
+            {onRoadWmsPress && (
+              <LayerRow
+                label={getLabel("Road")}
+                checked={isRoadWmsOn}
+                onPress={onRoadWmsPress}
+              />
+            )}
+            {onWardWmsPress && (
+              <LayerRow
+                label={getLabel("Ward")}
+                checked={isWardWmsOn}
+                onPress={onWardWmsPress}
+              />
+            )}
+            {onSewerWmsPress && (
+              <LayerRow
+                label={getLabel("Sewer")}
+                checked={isSewerWmsOn}
+                onPress={onSewerWmsPress}
+              />
+            )}
+            {onWaterSupplyWmsPress && (
+              <LayerRow
+                label={getLabel("Water Supply")}
+                checked={isWaterSupplyWmsOn}
+                onPress={onWaterSupplyWmsPress}
+              />
+            )}
+          </ScrollView>
         </Dialog.Content>
       </Dialog>
     </Portal>
@@ -81,19 +111,22 @@ const styles = StyleSheet.create({
   title: {
     textAlign: "center",
   },
+  list: {
+    maxHeight: 360,
+  },
   checkboxRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "flex-start",
+    paddingVertical: 2,
   },
-
   text: {
-    fontSize: 20,
+    fontSize: 18,
   },
-
   container: {
     alignSelf: "center",
     padding: 10,
+    minWidth: 260,
   },
 });
 

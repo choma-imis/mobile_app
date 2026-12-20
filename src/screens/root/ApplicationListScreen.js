@@ -15,7 +15,7 @@ import ApplicationCard from "../../components/common/ApplicationCard";
 import { ROUTES } from "../../core/constants/routes";
 import {
   assessmentService,
-  emptyingService,
+  getAllEmptyingApplications,
 } from "../../service/supervisor_service";
 import { useDispatch, useSelector } from "react-redux";
 import { resetToken } from "../../store/slices/auth.slice";
@@ -36,15 +36,8 @@ export default function ApplicationListScreen({ navigation, route }) {
   //Application Emptying Service api
   const getApplicationEmptyingService = () => {
     setIsLoading(true);
-    emptyingService()
-      .then((res) => {
-        const { data, success, error } = res.data;
-        if (success) {
-          setData(data.applications);
-        } else {
-          console.log(error);
-        }
-      })
+    getAllEmptyingApplications()
+      .then(setData)
       .catch((err) => {
         console.log("errr", err);
 
@@ -95,6 +88,24 @@ export default function ApplicationListScreen({ navigation, route }) {
   );
 
   const onClick = (item) => {
+    if (emptying && item?.is_anf) {
+      // The server rejects an emptying record until the building is linked
+      Alert.alert(
+        getLabel("Address Not Found (ANF)"),
+        getLabel("Link this application to a building before emptying."),
+        [
+          { text: getLabel("Cancel"), style: "cancel" },
+          {
+            text: getLabel("Resolve ANF on Map"),
+            onPress: () =>
+              navigation.navigate(ROUTES.anf_resolve_map, {
+                application: item,
+              }),
+          },
+        ]
+      );
+      return;
+    }
     if (emptying) {
       navigation.navigate(ROUTES.empty_submission, { item });
     }
@@ -108,11 +119,20 @@ export default function ApplicationListScreen({ navigation, route }) {
   };
 
   const openGoogleMap = (item) => {
+    const coords = item?.geometry?.coordinates?.[0]?.[0]?.[0];
+    if (!coords) {
+      if (item?.is_anf) {
+        navigation.navigate(ROUTES.anf_resolve_map, { application: item });
+      } else {
+        Alert.alert("Location Unavailable", "No coordinates found for this application.");
+      }
+      return;
+    }
     const scheme = Platform.select({
       ios: "maps://0,0?q=",
       android: "geo:0,0?q=",
     });
-    const latLng = `${item.geometry.coordinates[0][0][0][1]},${item.geometry.coordinates[0][0][0][0]}`;
+    const latLng = `${coords[1]},${coords[0]}`;
     const label = `${item?.applicant_name}'s location`;
     const url = Platform.select({
       ios: `${scheme}${label}@${latLng}`,
@@ -138,6 +158,14 @@ export default function ApplicationListScreen({ navigation, route }) {
               onCall={() => openPhone(item)}
               onLocation={() => openGoogleMap(item)}
               onStart={() => onClick(item)}
+              onResolveAnf={
+                item?.is_anf
+                  ? () =>
+                      navigation.navigate(ROUTES.anf_resolve_map, {
+                        application: item,
+                      })
+                  : undefined
+              }
             />
           )}
           onRefresh={
