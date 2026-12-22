@@ -150,9 +150,16 @@ const SigninScreen = ({ navigation }) => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollView}
       >
-        <VerticalSpacer size={60} />
+        <View style={styles.partnerHeader}>
+          <View style={styles.partnerLogosCrop}>
+            <Image source={IMAGES.partner_logos} style={styles.partnerLogos} />
+          </View>
+          <View style={styles.partnerDivider} />
+        </View>
+        <VerticalSpacer size={16} />
+        <Text style={styles.brandTitle}>Choma IMIS</Text>
         <Image source={IMAGES.fulllogo} style={styles.logo} />
-        <VerticalSpacer size={20} />
+        <VerticalSpacer size={16} />
         <TextInput
           value={email}
           mode="outlined"
@@ -235,11 +242,40 @@ const size = Dimensions.get("window").width;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+  partnerHeader: {
+    paddingTop: 12,
+    alignItems: "center",
+  },
+  // Hides the coloured bands along the top and bottom edges of the artwork
+  partnerLogosCrop: {
+    width: "100%",
+    aspectRatio: 926 / 142,
+    overflow: "hidden",
+  },
+  partnerLogos: {
+    position: "absolute",
+    top: "-11.5%",
+    width: "100%",
+    height: undefined,
+    aspectRatio: 926 / 180,
+  },
+  brandTitle: {
+    textAlign: "center",
+    fontSize: 28,
+    fontWeight: "700",
+    color: "rgb(30, 77, 120)",
+  },
+  partnerDivider: {
+    width: "100%",
+    height: 2,
+    backgroundColor: "rgb(30, 77, 120)",
+    marginTop: 8,
   },
   scrollView: {
-    flex: 1,
+    flexGrow: 1,
     paddingHorizontal: 16,
-    // gap: 16,
   },
   footer: {
     justifyContent: "flex-end",
@@ -253,8 +289,8 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
   },
   logo: {
-    width: size * 0.9,
-    height: size * 0.6,
+    width: size * 0.85,
+    height: size * 0.45,
     resizeMode: "contain",
     alignSelf: "center",
   },

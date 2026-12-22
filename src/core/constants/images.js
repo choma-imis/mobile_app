@@ -9,5 +9,7 @@ export const IMAGES = {
   land: require('../../../assets/images/land_icon.png'),
   logo2: require('../../../assets/images/logo2.png'),
   fulllogo: require('../../../assets/images/imiswhitebg.png'),
+  partner_logos: require('../../../assets/images/partner_logos.png'),
+  sludge: require('../../../assets/images/sludge.png'),
   errorLogo: require('../../../assets/images/error.png'),
 };

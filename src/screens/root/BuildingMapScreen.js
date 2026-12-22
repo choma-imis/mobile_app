@@ -19,17 +19,22 @@ import {
   resetBuildingCoords,
   addBuildingCoordsData,
 } from "../../store/slices/map.slice";
-import { getCurrentLocation } from "../../helpers/location";
 import { askStoragePermission } from "../../helpers/permissions";
 
 import MapInfoButton from "../../components/buildings_map/MapInfoButton";
 import MapInfoModal from "../../components/buildings_map/MapInfoModal";
 import SaveDataModal from "../../components/buildings_map/SaveDataModal";
 import {
+  extractWmsUrl,
   getBuildingWmslink,
+  getContainmentWmslink,
   getRoadWmsLink,
+  getSewerWmsLink,
   getWardWmsLink,
+  getWaterSupplyWmsLink,
 } from "../../service/building_service";
+import { useNavigation } from "@react-navigation/native";
+import { ROUTES } from "../../core/constants/routes";
 import WmsView from "../../components/common/WmsView";
 
 import MapComponent from "../../components/mapcomponent/MapComponent";
@@ -38,13 +43,12 @@ import { ErrorMessage } from "../../components/errorComponent";
 import { Header } from "../../components/headers";
 
 const BuildingMapScreen = () => {
+  const navigation = useNavigation();
   const { contentsLabel } = useSelector((state) => state.auth);
   const { permissionStatus, locationEnabled, requestPermissions } =
     usePermissionContext();
   const { buildingCoords } = useSelector((state) => state.map);
   const dispatch = useDispatch();
-  // INITIAL_LOCATION
-  const [location, setLocation] = useState();
   const [isInfoModalVisible, setisInfoModalVisible] = useState(false);
   const [isSaveModalVisible, setIsSaveModalVisible] = useState(false);
   const [buildingCoordsState, setBuildingCoordsState] = useState([]);
@@ -52,39 +56,24 @@ const BuildingMapScreen = () => {
   const [showWmsLink, setShowWmsLink] = useState(true);
   const [roadWms, setRoadWms] = useState(true);
   const [wardWms, setWardWms] = useState(true);
+  const [containmentWms, setContainmentWms] = useState(false);
+  const [sewerWms, setSewerWms] = useState(false);
+  const [waterSupplyWms, setWaterSupplyWms] = useState(false);
 
   const [wmslinks, setWmslink] = useState("");
   const [roadWmsLink, setRoadWmsLink] = useState("");
   const [wardWmsLink, setWardWmsLink] = useState("");
+  const [containmentWmsLink, setContainmentWmsLink] = useState("");
+  const [sewerWmsLink, setSewerWmsLink] = useState("");
+  const [waterSupplyWmsLink, setWaterSupplyWmsLink] = useState("");
 
   const [showWmsDialog, setShowWmsDialog] = useState(false);
 
-  const fetchLocation = useCallback(async () => {
-    try {
-      const response = await getCurrentLocation(true); // Fetch location
-      if (response && response.coords) {
-        setLocation(response.coords); // Set location state if available
-      } else {
-        throw new Error("No coordinates found");
-      }
-    } catch (error) {
-      console.log("Error while fetching location:", error);
-
-      if (error.code === 1) {
-        await requestPermissions();
-      } else if (error.code === 2) {
-        await requestPermissions();
-      }
-    }
-  }, [requestPermissions]);
-
   useEffect(() => {
-    if (permissionStatus && locationEnabled) {
-      fetchLocation();
-    } else {
+    if (!permissionStatus || !locationEnabled) {
       requestPermissions();
     }
-  }, [permissionStatus, locationEnabled, fetchLocation]);
+  }, [permissionStatus, locationEnabled]);
 
   useEffect(() => {
     if (!!buildingCoords) {
@@ -99,14 +88,15 @@ const BuildingMapScreen = () => {
     getWmsLink();
     roadLink();
     wardLink();
+    containmentLink();
+    sewerLink();
+    waterSupplyLink();
   }, []);
 
   const getWmsLink = () => {
     getBuildingWmslink()
       .then((response) => {
-        const { data } = response.data;
-
-        setWmslink(response.data.baseUrl + data.buildings);
+        setWmslink(extractWmsUrl(response.data, ["buildings"]));
       })
       .catch((err) => {
         console.log("Error!!", err);
@@ -123,8 +113,7 @@ const BuildingMapScreen = () => {
   const roadLink = () => {
     getRoadWmsLink()
       .then((response) => {
-        const { data } = response.data;
-        setRoadWmsLink(response.data.baseUrl + data.roads);
+        setRoadWmsLink(extractWmsUrl(response.data, ["roads"]));
       })
       .catch((err) => {
         console.log("Error", err);
@@ -140,9 +129,7 @@ const BuildingMapScreen = () => {
   const wardLink = () => {
     getWardWmsLink()
       .then((response) => {
-        const { success, data, error } = response.data;
-
-        setWardWmsLink(response.data.baseUrl + data.wards);
+        setWardWmsLink(extractWmsUrl(response.data, ["wards"]));
       })
       .catch((err) => {
         console.log("error", err);
@@ -152,6 +139,45 @@ const BuildingMapScreen = () => {
             "Something is wrong, please try again or at a later time."
           );
         }
+      });
+  };
+
+  const containmentLink = () => {
+    getContainmentWmslink()
+      .then((response) => {
+        setContainmentWmsLink(
+          extractWmsUrl(response.data, ["containments", "containment"])
+        );
+      })
+      .catch((err) => {
+        console.log("containment wms error", err);
+      });
+  };
+
+  const sewerLink = () => {
+    getSewerWmsLink()
+      .then((response) => {
+        setSewerWmsLink(extractWmsUrl(response.data, ["sewers", "sewer"]));
+      })
+      .catch((err) => {
+        console.log("sewer wms error", err);
+      });
+  };
+
+  const waterSupplyLink = () => {
+    getWaterSupplyWmsLink()
+      .then((response) => {
+        setWaterSupplyWmsLink(
+          extractWmsUrl(response.data, [
+            "water_supply",
+            "waterSupply",
+            "water-supply",
+            "water_supplys",
+          ])
+        );
+      })
+      .catch((err) => {
+        console.log("water supply wms error", err);
       });
   };
 
@@ -236,7 +262,29 @@ const BuildingMapScreen = () => {
 
   const showSaveDataModal = () => {
     setisInfoModalVisible(false);
-    setIsSaveModalVisible(true);
+    const coordsSnapshot = buildingCoordsState;
+    Alert.alert(
+      getLabel("Building Footprint"),
+      getLabel("How would you like to proceed with this building footprint?"),
+      [
+        {
+          text: getLabel("Fill Building Form"),
+          onPress: () => {
+            navigation.navigate(ROUTES.add_building, {
+              buildingCoords: coordsSnapshot,
+            });
+          },
+        },
+        {
+          text: getLabel("Save Offline KML"),
+          onPress: () => setIsSaveModalVisible(true),
+        },
+        {
+          text: getLabel("Cancel"),
+          style: "cancel",
+        },
+      ]
+    );
   };
 
   const closeVisibleModals = () => {
@@ -269,10 +317,10 @@ const BuildingMapScreen = () => {
     <View style={styles.container}>
       <Header
         title={getLabel("Building Map")}
-        showRemoveMarker={locationEnabled && permissionStatus && location}
-        showMapStyle={locationEnabled && permissionStatus && location}
+        showRemoveMarker={locationEnabled && permissionStatus}
+        showMapStyle={locationEnabled && permissionStatus}
       />
-      {locationEnabled && permissionStatus && location ? (
+      {locationEnabled && permissionStatus ? (
         <>
           <MapComponent
             handleMarkerPress={handlePressOnMap}
@@ -368,7 +416,9 @@ const BuildingMapScreen = () => {
                 urlTemplate={wmslinks}
                 zIndex={1}
                 opacity={0.5}
-                tileSize={512}
+                tileSize={256}
+                minimumZ={10}
+                maximumZ={22}
               />
             )}
             {roadWms && roadWmsLink && (
@@ -376,7 +426,9 @@ const BuildingMapScreen = () => {
                 urlTemplate={roadWmsLink}
                 zIndex={1}
                 opacity={0.5}
-                tileSize={512}
+                tileSize={256}
+                minimumZ={10}
+                maximumZ={22}
               />
             )}
             {wardWms && wardWmsLink && (
@@ -384,7 +436,39 @@ const BuildingMapScreen = () => {
                 urlTemplate={wardWmsLink}
                 zIndex={1}
                 opacity={0.5}
-                tileSize={512}
+                tileSize={256}
+                minimumZ={10}
+                maximumZ={22}
+              />
+            )}
+            {containmentWms && containmentWmsLink && (
+              <WMSTile
+                urlTemplate={containmentWmsLink}
+                zIndex={2}
+                opacity={0.6}
+                tileSize={256}
+                minimumZ={10}
+                maximumZ={22}
+              />
+            )}
+            {sewerWms && sewerWmsLink && (
+              <WMSTile
+                urlTemplate={sewerWmsLink}
+                zIndex={2}
+                opacity={0.7}
+                tileSize={256}
+                minimumZ={10}
+                maximumZ={22}
+              />
+            )}
+            {waterSupplyWms && waterSupplyWmsLink && (
+              <WMSTile
+                urlTemplate={waterSupplyWmsLink}
+                zIndex={2}
+                opacity={0.7}
+                tileSize={256}
+                minimumZ={10}
+                maximumZ={22}
               />
             )}
           </MapComponent>
@@ -410,11 +494,17 @@ const BuildingMapScreen = () => {
             mode="Building"
             onDismiss={() => setShowWmsDialog(false)}
             onWmsPress={() => setShowWmsLink(!showWmsLink)}
+            onContainmentWmsPress={() => setContainmentWms(!containmentWms)}
             onRoadWmsPress={() => setRoadWms(!roadWms)}
             onWardWmsPress={() => setWardWms(!wardWms)}
+            onSewerWmsPress={() => setSewerWms(!sewerWms)}
+            onWaterSupplyWmsPress={() => setWaterSupplyWms(!waterSupplyWms)}
             isWmsOn={showWmsLink}
+            isContainmentWmsOn={containmentWms}
             isRoadWmsOn={roadWms}
             isWardWmsOn={wardWms}
+            isSewerWmsOn={sewerWms}
+            isWaterSupplyWmsOn={waterSupplyWms}
           />
 
           <MapInfoModal

@@ -11,6 +11,7 @@ const mapSlice = createSlice({
     containmentData: [],
     mapType: MAP_TYPES.STANDARD,
     sewageData: [],
+    householdsData: [],
   },
   reducers: {
     addToBuildingCoords: (state, {payload}) => {
@@ -95,6 +96,29 @@ const mapSlice = createSlice({
       const filteredData = state.sewageData.filter((_, i) => i !== payload);
       state.sewageData = filteredData;
     },
+    addHouseholdDraft: (state, {payload}) => {
+      const created_date = dayjs().format('MM-DD-YYYY, h:mm:ss a');
+      if (!Array.isArray(state.householdsData)) {
+        state.householdsData = [];
+      }
+      state.householdsData.push({...payload, created_date});
+    },
+    removeHouseholdDraft: (state, {payload}) => {
+      state.householdsData = (state.householdsData || []).filter(
+        (_, i) => i !== payload,
+      );
+    },
+    markHouseholdDraftSynced: (state, {payload}) => {
+      const {index, household_code} = payload;
+      if (Array.isArray(state.householdsData) && state.householdsData[index]) {
+        state.householdsData[index] = {
+          ...state.householdsData[index],
+          synced: true,
+          household_code:
+            household_code || state.householdsData[index].household_code,
+        };
+      }
+    },
   },
 });
 
@@ -114,6 +138,9 @@ export const {
   addSewageData,
   removeSewageData,
   addBuildingCoordsData,
+  addHouseholdDraft,
+  removeHouseholdDraft,
+  markHouseholdDraftSynced,
 } = mapSlice.actions;
 
 export default mapSlice.reducer;

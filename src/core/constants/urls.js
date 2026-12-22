@@ -2,24 +2,48 @@ export const URLS = {
   login: "login",
   emptyingService: "assessed-applications",
   assessment: "applications",
-  drivers: "drivers",
-  emptiers: "emptiers",
   saveAssessment: "save-assessment",
+  emptyingFormFields: "emptyingForm-fields",
   saveEmptyingService: "save-emptying",
-  treatmentPlants: "treatment-plants",
   serviceProviders: "service-providers",
   vacutugTypes: "vacutugs",
   uploadBuildingData: "save-building",
   uploadContainmentData: "save-containment",
   wsBuildingLink: "wms/buildings",
-  wsContainmentLink: "wms/contaiments",
+  wsContainmentLink: "wms/containments",
   wsRoadLink: "wms/roads",
   wsWardLink: "wms/wards",
   wsSewerLink: "wms/sewers",
+  wsWaterSupplyLink: "wms/water-supply",
   sewerCode: "sewercode",
   buildingCode: "buildingcode",
   saveSewerData: "save-sewerconnection",
   logout: "logout",
+
+  // Building Dynamic Form
+  buildingFormFields: "buildings/form-fields",
+  storeBuilding: "storeBuilding",
+
+  // Household Dynamic Form
+  householdFormFields: "households/form-fields",
+  storeHousehold: "households",
+
+  // Water & Sewer Customer
+  mapBuildingByPoint: "map/building-by-point",
+  waterSewerFormFields: "water-and-sewer-customers/form-fields",
+  waterSewerSave: "water-and-sewer-customers/save",
+  waterSewerCustomers: "water-and-sewer-customers",
+
+  // Sludge Collection
+  sludgeApplications: "assessed-sludgeapplications",
+  sludgeFormFields: "sludgedisposal-form-fields",
+  saveSludge: "save-sludge",
+
+  // Emptying ANF
+  resolveAnf: "applications",
+  householdContainments: "households",
+  containmentFormFields: "containments/form-fields",
+  addContainment: "addContainment",
 
   //LanguageTranslation
   getLanguages: "language/languages",

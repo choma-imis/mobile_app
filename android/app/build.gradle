@@ -84,11 +84,11 @@ android {
 
     namespace "com.imisbase"
     defaultConfig {
-        applicationId "com.imisbase"
+        applicationId "com.insol.chomaimis"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 3
-        versionName "1.0.1"
+        versionCode 9
+        versionName "1.0.7"
          resValue "string", "build_config_package", "com.imisbase"
 
     }
@@ -115,11 +115,11 @@ android {
     flavorDimensions "env"
     productFlavors {
         dev {
-            resValue "string", "app_name", "Base IMIS Dev"
+            resValue "string", "app_name", "Choma IMIS Dev"
             applicationIdSuffix ".dev"
         }
         prod {
-            resValue "string", "app_name", "Base IMIS"
+            resValue "string", "app_name", "Choma IMIS"
             applicationIdSuffix ""
         }
     }

@@ -27,7 +27,7 @@ client.interceptors.request.use(
         config.headers.Authorization = `Bearer ${token}`;
       }
       AxiosLogger.requestLogger(config);
-      config.timeout = 13000;
+      config.timeout = config.timeout || 25000;
       return config;
     } catch (error) {
       console.log("axios token exception", error);
@@ -36,6 +36,8 @@ client.interceptors.request.use(
   },
   (error) => error
 );
+
+let isHandling401 = false;
 
 client.interceptors.response.use(
   (response) =>
@@ -46,15 +48,21 @@ client.interceptors.response.use(
 
   (error) => {
     console.log("Error!!!!!!!!!!INTOPLEVEL", error?.response?.data);
-    if (
-      error?.response?.status === 401 &&
-      (error?.response?.data?.message == "Unauthenticated." ||
-        error?.response?.data?.error ==
-          "Unauthenticated. Invalid or missing token.")
-    ) {
+    if (error?.response?.status === 401 && !isHandling401) {
+      isHandling401 = true;
       console.log("Token Expired!!");
-      Alert.alert("Session expired", "Session expired, please log in again");
+      Alert.alert("Session expired", "Session expired, please log in again", [
+        {
+          text: "OK",
+          onPress: () => {
+            isHandling401 = false;
+          },
+        },
+      ]);
       logout();
+      setTimeout(() => {
+        isHandling401 = false;
+      }, 3000);
     }
     return Promise.reject(error);
   }

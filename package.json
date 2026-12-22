@@ -11,7 +11,9 @@
     "android:dev": "npx react-native run-android --mode=devDebug --appIdSuffix=dev",
     "android:dev-release": "npx react-native run-android --mode=devRelease --appIdSuffix=dev",
     "android:prod": "npx react-native run-android --mode=prodDebug",
-    "android:prod-release": "npx react-native run-android --mode=prodRelease"
+    "android:prod-release": "npx react-native run-android --mode=prodRelease",
+    "test:app": "jest --testPathIgnorePatterns App.test",
+    "release:android": "npm run test:app && cd android && ./gradlew :app:assembleProdRelease"
   },
   "dependencies": {
     "@gorhom/bottom-sheet": "^4.6.1",

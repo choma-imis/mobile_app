@@ -7,7 +7,6 @@ import { useDispatch, useSelector } from "react-redux";
 
 import { COLORS } from "../../core/theme";
 
-import { getCurrentLocation } from "../../helpers/location";
 import {
   askLocationPermission,
   askStoragePermission,
@@ -42,7 +41,6 @@ const SewageMapScreen = ({ navigation }) => {
     usePermissionContext();
   const mapRef = useRef();
   const dispatch = useDispatch();
-  const [location, setLocation] = useState();
   const [isInfoModalVisible, setisInfoModalVisible] = useState(false);
   const [isSaveModalVisible, setIsSaveModalVisible] = useState(false);
   const { buildingCoords, mapType } = useSelector((state) => state.map);
@@ -52,54 +50,22 @@ const SewageMapScreen = ({ navigation }) => {
   const [showWmsLink, setShowWmsLink] = useState(false);
   const [showWmsDialog, setShowWmsDialog] = useState(false);
 
-  const [roadWmsLink, setRoadWmsLink] = useState(
-    "http://202.52.0.116:8080/geoserver/imis_base_sample_db/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&FORMAT=image%2Fpng&TRANSPARENT=true&LAYERS=imis_base_sample_db%3Aroadlines_layer&TILED=true&STYLES=imis_base_sample_db%3Aroadlines_layer_width&CRS=EPSG%3A3857&FORMAT_OPTIONS=dpi%3A113&WIDTH={width}&HEIGHT={height}&BBOX={minX},{minY},{maxX},{maxY}"
-  );
+  const [roadWmsLink, setRoadWmsLink] = useState("");
 
-  const [wardWmsLink, setWardWmsLink] = useState(
-    "http://202.52.0.116:8080/geoserver/imis_base_sample_db/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&FORMAT=image%2Fpng&TRANSPARENT=true&LAYERS=imis_base_sample_db%3Awards_layer&TILED=true&STYLES=imis_base_sample_db%3Awards_layer_none&CRS=EPSG%3A3857&FORMAT_OPTIONS=dpi%3A113&WIDTH={width}&HEIGHT={height}&BBOX={minX},{minY},{maxX},{maxY}"
-  );
+  const [wardWmsLink, setWardWmsLink] = useState("");
 
-  const [sewerWMSLink, setSewerWMSLink] = useState(
-    "http://202.52.0.116:8080/geoerver/imis_base_sample_db/wms?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&FORMAT=image/png&TRANSPARENT=true&LAYERS=imis_base_sample_db:sewerlines_layer&TILED=true&STYLES=imis_base_sample_db:sewerlines_layer_size&CRS=EPSG:3857&FORMAT_OPTIONS=dpi:113&WIDTH={width}&HEIGHT={height}&BBOX={minX},{minY},{maxX},{maxY}"
-  );
+  const [sewerWMSLink, setSewerWMSLink] = useState("");
 
   const [roadWms, setRoadWms] = useState(false);
   const [wardWms, setWardWms] = useState(false);
   const [sewerWMS, setSewerWMS] = useState(false);
 
   useEffect(() => {
-    if (permissionStatus && locationEnabled) {
-      fetchLocation();
-    } else {
+    if (!permissionStatus || !locationEnabled) {
       requestPermissions();
     }
   }, [permissionStatus, locationEnabled]);
 
-  useEffect(() => {
-    askLocationPermission(async () => {
-      if (Platform.constants.Release < 13) {
-        askStoragePermission();
-      }
-    });
-
-    getWmsLink();
-    roadLink();
-    wardLink();
-    sewerLink();
-    // return () => dispatch(resetBuildingCoords());
-  }, []);
-
-  const fetchLocation = async () => {
-    try {
-      const { coords } = await getCurrentLocation(false);
-      if (!!coords) {
-        setLocation(coords);
-      }
-    } catch (error) {
-      console.log("Error", error);
-    }
-  };
   const getWmsLink = () => {
     getBuildingWmslink()
       .then((response) => {
@@ -454,10 +420,10 @@ const SewageMapScreen = ({ navigation }) => {
     <View style={styles.container}>
       <Header
         title={getLabel("Sewer Map")}
-        showMapStyle={locationEnabled && permissionStatus && location}
+        showMapStyle={locationEnabled && permissionStatus}
         showRemoveMarker={false}
       />
-      {locationEnabled && permissionStatus && location ? (
+      {locationEnabled && permissionStatus ? (
         <>
           <MapComponent
             handleMarkerPress={() => {
@@ -550,36 +516,44 @@ const SewageMapScreen = ({ navigation }) => {
             fillColor="rgba(45,87,250,0.07)"
           />
         )} */}
-            {showWmsLink && (
+            {showWmsLink && wmslinks && (
               <WMSTile
                 urlTemplate={wmslinks}
                 zIndex={1}
                 opacity={0.5}
-                tileSize={512}
+                tileSize={256}
+                minimumZ={10}
+                maximumZ={22}
               />
             )}
-            {roadWms && (
+            {roadWms && roadWmsLink && (
               <WMSTile
                 urlTemplate={roadWmsLink}
                 zIndex={1}
                 opacity={0.5}
-                tileSize={512}
+                tileSize={256}
+                minimumZ={10}
+                maximumZ={22}
               />
             )}
-            {wardWms && (
+            {wardWms && wardWmsLink && (
               <WMSTile
                 urlTemplate={wardWmsLink}
                 zIndex={1}
                 opacity={0.5}
-                tileSize={512}
+                tileSize={256}
+                minimumZ={10}
+                maximumZ={22}
               />
             )}
-            {sewerWMS && (
+            {sewerWMS && sewerWMSLink && (
               <WMSTile
                 urlTemplate={sewerWMSLink}
                 zIndex={1}
                 opacity={0.5}
-                tileSize={512}
+                tileSize={256}
+                minimumZ={10}
+                maximumZ={22}
               />
             )}
           </MapComponent>

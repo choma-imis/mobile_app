@@ -42,6 +42,7 @@ interface IRegistrationHeaderProps {
   hideBackAction?: boolean;
   title?: string;
   showRemoveMarker?: boolean;
+  onRemoveMarker?: () => void;
   showMapStyle?: boolean;
   type?: string;
 }
@@ -49,6 +50,7 @@ interface IRegistrationHeaderProps {
 export default function Header({
   hideBackAction = false,
   showRemoveMarker = false,
+  onRemoveMarker,
   showMapStyle = false,
   title,
   type = "",
@@ -89,7 +91,11 @@ export default function Header({
   };
   const handleToogleMapType = () => dispatch(toogleMapType());
   const handleResetBuildingCoords = () => {
-    dispatch(resetBuildingCoords());
+    if (onRemoveMarker) {
+      onRemoveMarker();
+    } else {
+      dispatch(resetBuildingCoords());
+    }
   };
 
   useEffect(() => {

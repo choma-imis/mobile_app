@@ -1,9 +1,9 @@
-import React, { useRef, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import { INITIAL_LOCATION } from "../../core/constants/map";
 
 import { useDispatch, useSelector } from "react-redux";
-import MapView, { Polygon, PROVIDER_GOOGLE, WMSTile } from "react-native-maps";
+import { Polygon, WMSTile } from "react-native-maps";
 import { COLORS } from "../../core/theme";
 import {
   getBuildingWmslink,
@@ -14,17 +14,20 @@ import { ROUTES } from "../../core/constants/routes";
 import { resetToken } from "../../store/slices/auth.slice";
 import { FAB } from "react-native-paper";
 import IonIcon from "react-native-vector-icons/Ionicons";
+import MapComponent from "../../components/mapcomponent/MapComponent";
 import WmsView from "../../components/common/WmsView";
 import { Header } from "../../components/headers";
 import { getCenter } from "geolib";
 
 const KmlViewerMapScreen = ({ route, navigation }) => {
-  const mapRef = useRef();
-  const [location, setLocation] = useState(INITIAL_LOCATION);
-  const { mapType } = useSelector((state) => state.map);
   const { contentsLabel } = useSelector((state) => state.auth);
   const { item } = route.params;
-  console.log("item", item);
+  const [location] = useState(() => {
+    const center = item?.coords?.length ? getCenter(item.coords) : null;
+    return center
+      ? { ...center, latitudeDelta: 0.002, longitudeDelta: 0.002 }
+      : INITIAL_LOCATION;
+  });
   const getLabel = (key) => contentsLabel?.[key] || key;
   const dispatch = useDispatch();
 
@@ -95,33 +98,10 @@ const KmlViewerMapScreen = ({ route, navigation }) => {
   };
 
   useEffect(() => {
-    getLocation();
-    // setLocation({
-    //   ...location,
-    //   latitude: item.coords[0].latitude,
-    //   longitude: item.coords[0].longitude,
-    // });
-
     getWmsLink();
     roadLink();
     wardLink();
   }, []);
-  const getLocation = (async) => {
-    try {
-      if (item) {
-        const coordinates = item?.coords;
-        const center = getCenter(coordinates);
-        if (center) {
-          setLocation({
-            ...location,
-            latitude: center?.latitude,
-            longitude: center?.longitude,
-          });
-        }
-        console.log("Coordinates", center);
-      }
-    } catch (error) {}
-  };
   return (
     <View style={styles.container}>
       <Header
@@ -130,21 +110,7 @@ const KmlViewerMapScreen = ({ route, navigation }) => {
       />
       {location && (
         <>
-          <MapView
-            ref={mapRef}
-            style={styles.map}
-            initialRegion={location}
-            region={location}
-            provider={PROVIDER_GOOGLE}
-            showsUserLocation
-            zoomControlEnabled
-            mapType={mapType}
-            showsIndoors={false}
-            minZoomLevel={17}
-            showsBuildings={false}
-            moveOnMarkerPress={false}
-            showsPointsOfInterest={false}
-          >
+          <MapComponent initialRegionOverride={location}>
             {/* <Polyline
               coordinates={'file://' + item.path}
               strokeColor={'orange'}
@@ -153,7 +119,7 @@ const KmlViewerMapScreen = ({ route, navigation }) => {
               lineDashPattern={[0]}
             /> */}
 
-            {item?.coords.length > 0 && (
+            {item?.coords?.length > 0 && (
               <Polygon
                 strokeWidth={2}
                 strokeColor={COLORS.error}
@@ -161,31 +127,37 @@ const KmlViewerMapScreen = ({ route, navigation }) => {
                 fillColor="rgba(45,87,250,0.07)"
               />
             )}
-            {showWmsLink && (
+            {showWmsLink && wmsLink && (
               <WMSTile
                 urlTemplate={wmsLink}
                 zIndex={1}
                 opacity={0.5}
-                tileSize={512}
+                tileSize={256}
+                minimumZ={10}
+                maximumZ={22}
               />
             )}
-            {roadWms && (
+            {roadWms && roadWmsLink && (
               <WMSTile
                 urlTemplate={roadWmsLink}
                 zIndex={1}
                 opacity={0.5}
-                tileSize={512}
+                tileSize={256}
+                minimumZ={10}
+                maximumZ={22}
               />
             )}
-            {wardWms && (
+            {wardWms && wardWmsLink && (
               <WMSTile
                 urlTemplate={wardWmsLink}
                 zIndex={1}
                 opacity={0.5}
-                tileSize={512}
+                tileSize={256}
+                minimumZ={10}
+                maximumZ={22}
               />
             )}
-          </MapView>
+          </MapComponent>
           <FAB
             animated={false}
             style={styles.fab}

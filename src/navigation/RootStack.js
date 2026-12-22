@@ -29,6 +29,16 @@ import SewageMapScreen from "../screens/root/SewageMapScreen";
 import SewageDataScreen from "../screens/root/SewageDataScreen";
 import BuildingMapDetials from "../screens/root/BuildingMapDetails";
 import EmptyingSubmissionScreen2 from "../screens/root/EmptyingSubmissionScreen2";
+import AddBuildingScreen from "../screens/root/AddBuildingScreen";
+import AddHouseholdScreen from "../screens/root/AddHouseholdScreen";
+import HouseholdDataScreen from "../screens/root/HouseholdDataScreen";
+import WaterSewerCustomersScreen from "../screens/root/WaterSewerCustomersScreen";
+import WaterSewerMapScreen from "../screens/root/WaterSewerMapScreen";
+import WaterSewerCustomerFormScreen from "../screens/root/WaterSewerCustomerFormScreen";
+import SludgeCollectionListScreen from "../screens/root/SludgeCollectionListScreen";
+import SludgeDisposalFormScreen from "../screens/root/SludgeDisposalFormScreen";
+import AnfResolveMapScreen from "../screens/root/AnfResolveMapScreen";
+import AddContainmentScreen from "../screens/root/AddContainmentScreen";
 
 const { Screen, Navigator } = createNativeStackNavigator();
 
@@ -244,6 +254,88 @@ const RootStack = ({ navigation }) => {
           component={SewageDataScreen}
         />
         {/********* end of land service *********/}
+
+        {/********* Zambia Choma-IMIS modules *********/}
+        <Screen
+          options={{
+            title: "Add Building",
+            headerShown: false,
+          }}
+          name={ROUTES.add_building}
+          component={AddBuildingScreen}
+        />
+        <Screen
+          options={{
+            title: "Add Household",
+            headerShown: false,
+          }}
+          name={ROUTES.add_household}
+          component={AddHouseholdScreen}
+        />
+        <Screen
+          options={{
+            title: "Household Data",
+            headerShown: false,
+          }}
+          name={ROUTES.household_data}
+          component={HouseholdDataScreen}
+        />
+        <Screen
+          options={{
+            title: "Water & Sewer Customers",
+            headerShown: false,
+          }}
+          name={ROUTES.water_sewer_customers}
+          component={WaterSewerCustomersScreen}
+        />
+        <Screen
+          options={{
+            title: "Water & Sewer Map",
+            headerShown: false,
+          }}
+          name={ROUTES.water_sewer_map}
+          component={WaterSewerMapScreen}
+        />
+        <Screen
+          options={{
+            title: "Water & Sewer Customer Form",
+            headerShown: false,
+          }}
+          name={ROUTES.water_sewer_form}
+          component={WaterSewerCustomerFormScreen}
+        />
+        <Screen
+          options={{
+            title: "Sludge Collection List",
+            headerShown: false,
+          }}
+          name={ROUTES.sludge_collection_list}
+          component={SludgeCollectionListScreen}
+        />
+        <Screen
+          options={{
+            title: "Sludge Disposal",
+            headerShown: false,
+          }}
+          name={ROUTES.sludge_disposal_form}
+          component={SludgeDisposalFormScreen}
+        />
+        <Screen
+          options={{
+            title: "Resolve ANF",
+            headerShown: false,
+          }}
+          name={ROUTES.anf_resolve_map}
+          component={AnfResolveMapScreen}
+        />
+        <Screen
+          options={{
+            title: "Resolve ANF",
+            headerShown: false,
+          }}
+          name={ROUTES.add_containment}
+          component={AddContainmentScreen}
+        />
       </Navigator>
     </>
   );
