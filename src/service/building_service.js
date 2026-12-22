@@ -122,3 +122,22 @@ export const storeBuilding = async formData => {
     timeout: 60000,
   });
 };
+
+export const getContainmentsByBin = async bin => {
+  const res = await client.get(
+    `${URLS.householdContainments}/${encodeURIComponent(bin)}/containments`,
+  );
+  return res.data?.containments || [];
+};
+
+export const getContainmentFormFields = async () => {
+  return await client.get(URLS.containmentFormFields);
+};
+
+export const addContainmentToBuilding = async (bin, payload) => {
+  return await client.post(
+    `${URLS.addContainment}/${encodeURIComponent(bin)}`,
+    payload,
+    { timeout: 60000 },
+  );
+};

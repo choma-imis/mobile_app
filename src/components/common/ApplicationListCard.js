@@ -89,6 +89,12 @@ const ApplicationListCard = ({ item, onCall, onLocation, onStart, onResolveAnf }
             </Text>
           </View>
           <View style={styles.row}>
+            <Text>{getLabel("Preferred Desludging Vehicle Size (m³)")}:</Text>
+            <Text style={styles.text}>
+              {item?.desludging_vehicle_size ?? "N/A"}
+            </Text>
+          </View>
+          <View style={styles.row}>
             <Text>{getLabel("Road width (m)")}: </Text>
             <Text style={styles.text}>{item?.carrying_width ?? "N/A"}</Text>
           </View>

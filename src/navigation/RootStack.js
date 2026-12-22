@@ -38,6 +38,7 @@ import WaterSewerCustomerFormScreen from "../screens/root/WaterSewerCustomerForm
 import SludgeCollectionListScreen from "../screens/root/SludgeCollectionListScreen";
 import SludgeDisposalFormScreen from "../screens/root/SludgeDisposalFormScreen";
 import AnfResolveMapScreen from "../screens/root/AnfResolveMapScreen";
+import AddContainmentScreen from "../screens/root/AddContainmentScreen";
 
 const { Screen, Navigator } = createNativeStackNavigator();
 
@@ -326,6 +327,14 @@ const RootStack = ({ navigation }) => {
           }}
           name={ROUTES.anf_resolve_map}
           component={AnfResolveMapScreen}
+        />
+        <Screen
+          options={{
+            title: "Resolve ANF",
+            headerShown: false,
+          }}
+          name={ROUTES.add_containment}
+          component={AddContainmentScreen}
         />
       </Navigator>
     </>

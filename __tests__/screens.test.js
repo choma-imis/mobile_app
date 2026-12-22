@@ -57,10 +57,14 @@ jest.mock('react-native-paper', () => {
 });
 jest.mock('react-native-vector-icons/MaterialCommunityIcons', () => 'Icon');
 jest.mock('react-native-vector-icons/Ionicons', () => 'Icon');
+jest.mock('react-native-blob-util', () => ({
+  fs: { dirs: { CacheDir: '/tmp' }, writeFile: jest.fn(async () => {}) },
+}));
 jest.mock('../src/components/headers', () => ({ Header: 'Header' }));
 jest.mock('../src/components/errorComponent', () => ({
   ErrorMessage: 'ErrorMessage',
 }));
+jest.mock('../src/components/common/SearchFilterBar', () => 'SearchFilterBar');
 jest.mock('../src/components/common/WmsView', () => 'WmsView');
 jest.mock('../src/components/common/PrimarySpinner', () => 'PrimarySpinner');
 jest.mock('../src/components/common/LoadingSpinner', () => 'LoadingSpinner');
@@ -221,7 +225,7 @@ describe('Emptying applications with ANF status', () => {
 
   test('other applications open the emptying form with no ANF section', async () => {
     const tree = await open({ id: 5, is_anf: false });
-    expect(textOf(tree.root)).not.toContain('ANF');
+    expect(textOf(tree.root)).not.toContain('Address Not Found');
     start(tree);
     expect(mockNavigation.navigate).toHaveBeenCalledTimes(1);
   });
@@ -312,6 +316,13 @@ describe('Emptying form', () => {
 
     await set('emptying_reason', 'Routine Cleaning');
     await set('trip_count', '2');
+    await set('start_time', '10:00');
+    const values = () =>
+      tree.root.findAllByType('DynamicFieldRenderer')[0].props.values;
+    expect(values().end_time).toBe('10:30');
+    await set('end_time', '10:45');
+    await set('start_time', '10:05');
+    expect(values().end_time).toBe('10:45');
     await submit();
     const [url, body] = client.post.mock.calls[0];
     expect(url).toBe('save-emptying');
@@ -320,6 +331,105 @@ describe('Emptying form', () => {
       emptying_reason: 'Routine Cleaning',
       trip_count: '2',
       trip_no: '1',
+    });
+  });
+});
+
+describe('Resolve ANF scenarios', () => {
+  const Screen = require('../src/screens/root/AnfResolveMapScreen').default;
+  const lookUp = async response => {
+    getBuildingByPoint.mockImplementation(() => response());
+    const tree = await mount(
+      <Screen
+        navigation={mockNavigation}
+        route={{ params: { application: { id: 4 } } }}
+      />,
+    );
+    await act(async () => tree.root.findByType('MapView').props.onPress(tap));
+    return tree;
+  };
+  const found = containments => async () => ({
+    data: { data: { found: true, building: { bin: '3966', ward: 1 }, containments } },
+  });
+  const button = (tree, label) =>
+    tree.root
+      .findAll(n => n.type === 'Button')
+      .find(n => textOf(n).includes(label));
+
+  test('no building: offers to add building and containment', async () => {
+    const tree = await lookUp(async () => ({ data: { data: { found: false } } }));
+    button(tree, 'Add Building & Containment').props.onPress();
+    const [route, params] = mockNavigation.navigate.mock.calls[0];
+    expect(route).toBe('add_building');
+    expect(params.anfApplication.id).toBe(4);
+    expect(params.buildingCoords).toHaveLength(4);
+  });
+
+  test('building without containment: offers to add a containment', async () => {
+    const tree = await lookUp(found([]));
+    expect(button(tree, 'Select This Building')).toBeUndefined();
+    button(tree, 'Add Containment').props.onPress();
+    expect(mockNavigation.navigate).toHaveBeenCalledWith('add_containment', {
+      bin: '3966',
+      application: { id: 4 },
+    });
+  });
+
+  test('building with containment: resolves with that containment', async () => {
+    const tree = await lookUp(found([{ id: '3966-1', type: 'Pit', size: 3 }]));
+    client.patch.mockReset().mockResolvedValue({ data: { status: true } });
+    await act(async () => button(tree, 'Select This Building').props.onPress());
+    expect(client.patch).toHaveBeenCalledWith('applications/4/resolve-anf', {
+      bin: '3966',
+      containment_id: '3966-1',
+    });
+  });
+
+  test('a failed lookup does not offer to add a building', async () => {
+    const tree = await lookUp(() => Promise.reject(new Error('offline')));
+    expect(button(tree, 'Add Building')).toBeUndefined();
+    expect(textOf(tree.root)).toContain('Failed to look up building');
+  });
+});
+
+describe('Adding a building for an ANF application', () => {
+  const Screen = require('../src/screens/root/AddBuildingScreen').default;
+
+  test('links the new building, and a failed link never saves it twice', async () => {
+    client.get.mockImplementation(async url =>
+      url === 'buildings/form-fields'
+        ? { data: { form_fields: [{ name: 'house_locality', label: 'L', input_type: 'text' }] } }
+        : { data: { containments: [{ id: '5' }] } },
+    );
+    client.post.mockReset().mockResolvedValue({ data: { bin_generated: '7250' } });
+    client.patch
+      .mockReset()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue({ data: { status: true } });
+    const tree = await mount(
+      <Screen
+        navigation={mockNavigation}
+        route={{
+          params: {
+            anfApplication: { id: 4 },
+            buildingCoords: [
+              { latitude: 0, longitude: 0 },
+              { latitude: 0, longitude: 1 },
+              { latitude: 1, longitude: 1 },
+            ],
+          },
+        }}
+      />,
+    );
+    await act(async () => tree.root.findByType('Button').props.onPress());
+    const [title, , buttons] = Alert.alert.mock.calls[0];
+    expect(title).toBe('Building saved, but not linked');
+    await act(async () => buttons[1].onPress());
+
+    expect(client.post).toHaveBeenCalledTimes(1);
+    expect(client.patch).toHaveBeenLastCalledWith('applications/4/resolve-anf', {
+      bin: '7250',
+      containment_id: '5',
     });
   });
 });

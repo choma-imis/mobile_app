@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useMemo, useState, useCallback } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import {
   FlatList,
@@ -23,6 +23,11 @@ import ApplicationListCard from "../../components/common/ApplicationListCard";
 import { List } from "react-native-paper";
 import LoadingSpinner from "../../components/common/LoadingSpinner";
 import PrimarySpinner from "../../components/common/PrimarySpinner";
+import SearchFilterBar from "../../components/common/SearchFilterBar";
+import {
+  EMPTYING_SEARCH_FIELDS,
+  filterApplications,
+} from "../../helpers/applicationFilters";
 import { ErrorMessage } from "../../components/errorComponent";
 import { Header } from "../../components/headers";
 
@@ -31,6 +36,15 @@ export default function ApplicationListScreen({ navigation, route }) {
   const [isLoading, setIsLoading] = useState(false);
   const { assessment, emptying } = route.params;
   const dispatch = useDispatch();
+  const [query, setQuery] = useState("");
+  const [searchFields, setSearchFields] = useState(
+    EMPTYING_SEARCH_FIELDS.map((f) => f.key)
+  );
+  const [anfOnly, setAnfOnly] = useState(false);
+  const visibleApplications = useMemo(
+    () => filterApplications(data, { query, fields: searchFields, anfOnly }),
+    [data, query, searchFields, anfOnly]
+  );
 
   console.log("Data Of Application List", data);
   //Application Emptying Service api
@@ -146,12 +160,26 @@ export default function ApplicationListScreen({ navigation, route }) {
   return (
     <View style={styles.container}>
       <Header title={getLabel("Application List")} />
+      {emptying ? (
+        <SearchFilterBar
+          fields={EMPTYING_SEARCH_FIELDS}
+          query={query}
+          onChangeQuery={setQuery}
+          activeFields={searchFields}
+          onChangeFields={setSearchFields}
+          anfOnly={anfOnly}
+          anfCount={data.filter((item) => item?.is_anf).length}
+          onToggleAnf={() => setAnfOnly((value) => !value)}
+        />
+      ) : null}
       {!!isLoading ? (
         <PrimarySpinner />
-      ) : data.length > 0 ? (
+      ) : visibleApplications.length > 0 ? (
         // <List.Section>
         <FlatList
-          data={data}
+          data={visibleApplications}
+          keyExtractor={(item) => String(item.id)}
+          keyboardShouldPersistTaps="handled"
           renderItem={({ item }) => (
             <ApplicationListCard
               item={item}
@@ -180,7 +208,9 @@ export default function ApplicationListScreen({ navigation, route }) {
         // </List.Section>
         <ErrorMessage
           message={getLabel(
-            "No suitable applications available for this service."
+            data.length > 0
+              ? "No applications match your search."
+              : "No suitable applications available for this service."
           )}
         />
       )}

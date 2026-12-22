@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Button, Text } from 'react-native-paper';
 import { useSelector } from 'react-redux';
@@ -18,6 +18,7 @@ import {
   getEmptyingFormFields,
   saveEmptyingServiceAPI,
 } from '../../service/supervisor_service';
+import { endTimeFor, getDefaultTimes } from '../../helpers/emptyingTimes';
 import { COLORS, SPACINGS } from '../../core/theme';
 
 const EmptyingSubmissionScreen = ({ navigation, route }) => {
@@ -32,6 +33,8 @@ const EmptyingSubmissionScreen = ({ navigation, route }) => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  // Until the user picks an end time, it follows the start time
+  const endTimePickedRef = useRef(false);
 
   const loadForm = useCallback(async () => {
     setLoading(true);
@@ -40,7 +43,8 @@ const EmptyingSubmissionScreen = ({ navigation, route }) => {
       const res = await getEmptyingFormFields(applicationId);
       const formEntries = applyEmptyingRules(normalizeFormEntries(res.data));
       setEntries(formEntries);
-      setValues(initializeFormValues(formEntries));
+      setValues({ ...initializeFormValues(formEntries), ...getDefaultTimes() });
+      endTimePickedRef.current = false;
       setErrors({});
     } catch (err) {
       setLoadError(
@@ -58,9 +62,21 @@ const EmptyingSubmissionScreen = ({ navigation, route }) => {
 
   const handleFieldChange = useCallback(
     (fieldName, newValue, selectedOption = null) => {
-      setValues(prev =>
-        applyFieldChange(entries, prev, fieldName, newValue, selectedOption),
-      );
+      if (fieldName === 'end_time') {
+        endTimePickedRef.current = true;
+      }
+      setValues(prev => {
+        const next = applyFieldChange(
+          entries,
+          prev,
+          fieldName,
+          newValue,
+          selectedOption,
+        );
+        return fieldName === 'start_time' && !endTimePickedRef.current
+          ? { ...next, end_time: endTimeFor(newValue) }
+          : next;
+      });
       setErrors(prev => {
         if (!prev[fieldName]) {
           return prev;

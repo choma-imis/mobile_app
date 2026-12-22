@@ -41,6 +41,9 @@ export const URLS = {
 
   // Emptying ANF
   resolveAnf: "applications",
+  householdContainments: "households",
+  containmentFormFields: "containments/form-fields",
+  addContainment: "addContainment",
 
   //LanguageTranslation
   getLanguages: "language/languages",

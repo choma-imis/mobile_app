@@ -5,10 +5,7 @@ import {
   normalizeFormEntries,
   validateForm,
 } from '../src/components/dynamic_form/formRules';
-import {
-  applyBuildingRequiredRules,
-  withHouseholdServed,
-} from '../src/components/dynamic_form/buildingRequiredRules';
+import { applyBuildingRequiredRules } from '../src/components/dynamic_form/buildingRequiredRules';
 
 const field = (name, extra = {}) => ({
   name,
@@ -147,23 +144,6 @@ describe('building fields the server requires', () => {
 });
 
 describe('API of 17 December', () => {
-  test('sends household_served as 0 when the form no longer has the field', () => {
-    const entries = normalizeFormEntries({ form_fields: [field('tax_code')] });
-    expect(withHouseholdServed(entries, { tax_code: 'T' })).toEqual({
-      tax_code: 'T',
-      household_served: 0,
-    });
-  });
-
-  test('leaves household_served alone when the form has the field', () => {
-    const entries = normalizeFormEntries({
-      form_fields: [field('household_served')],
-    });
-    expect(withHouseholdServed(entries, { household_served: 4 })).toEqual({
-      household_served: 4,
-    });
-  });
-
   test('population stays optional for public toilets when the API marks it required', () => {
     const entries = applyBuildingRequiredRules(
       normalizeFormEntries({
@@ -181,7 +161,7 @@ describe('API of 17 December', () => {
   });
 });
 
-test('owner contact with a leading zero is caught before upload', () => {
+test('owner contact follows the server rule', () => {
   const entries = applyBuildingRequiredRules(
     normalizeFormEntries({
       form_fields: [field('owner_contact', { required: true })],
@@ -189,6 +169,8 @@ test('owner contact with a leading zero is caught before upload', () => {
   );
   const check = owner_contact =>
     validateForm(entries, { owner_contact }).errors.owner_contact;
-  expect(check('0970000000')).toContain('without the leading 0');
-  expect(check('970000000')).toBeUndefined();
+  expect(check('0970000000')).toBeUndefined();
+  expect(check('+260970000000')).toBeUndefined();
+  expect(check('097-000')).toBeDefined();
+  expect(check('1234567890123456')).toBeDefined();
 });

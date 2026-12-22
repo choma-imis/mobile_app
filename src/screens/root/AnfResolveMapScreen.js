@@ -29,7 +29,16 @@ import {
 } from '../../service/building_service';
 import { getBuildingByPoint } from '../../service/water_sewer_service';
 import { resolveAnfApplication } from '../../service/supervisor_service';
+import { squareAround } from '../../components/dynamic_form/anfRules';
+import { ROUTES } from '../../core/constants/routes';
 import { COLORS } from '../../core/theme';
+
+const InfoRow = ({ label, value }) => (
+  <View style={styles.infoRow}>
+    <Text style={styles.infoLabel}>{label}</Text>
+    <Text style={styles.infoValue}>{value ?? 'N/A'}</Text>
+  </View>
+);
 
 const AnfResolveMapScreen = ({ navigation, route }) => {
   const { contentsLabel } = useSelector(state => state.auth);
@@ -44,11 +53,14 @@ const AnfResolveMapScreen = ({ navigation, route }) => {
 
   const [tappedPoint, setTappedPoint] = useState(null);
   const [lookupLoading, setLookupLoading] = useState(false);
-  const [foundBin, setFoundBin] = useState(null);
+  const [building, setBuilding] = useState(null);
+  // Only true when the server confirms the point has no building
+  const [noBuilding, setNoBuilding] = useState(false);
   const [containments, setContainments] = useState([]);
   const [selectedContainmentId, setSelectedContainmentId] = useState(null);
   const [lookupMessage, setLookupMessage] = useState(null);
   const [resolving, setResolving] = useState(false);
+  const foundBin = building ? String(building.bin) : null;
 
   const [showWmsDialog, setShowWmsDialog] = useState(false);
   const [showBuildings, setShowBuildings] = useState(true);
@@ -111,7 +123,8 @@ const AnfResolveMapScreen = ({ navigation, route }) => {
     lookupSeqRef.current += 1;
     setLookupLoading(false);
     setTappedPoint(null);
-    setFoundBin(null);
+    setBuilding(null);
+    setNoBuilding(false);
     setContainments([]);
     setSelectedContainmentId(null);
     setLookupMessage(null);
@@ -122,7 +135,8 @@ const AnfResolveMapScreen = ({ navigation, route }) => {
     const { latitude, longitude } = event.nativeEvent.coordinate;
     setTappedPoint({ latitude, longitude });
     setLookupLoading(true);
-    setFoundBin(null);
+    setBuilding(null);
+    setNoBuilding(false);
     setContainments([]);
     setSelectedContainmentId(null);
     setLookupMessage(null);
@@ -136,15 +150,15 @@ const AnfResolveMapScreen = ({ navigation, route }) => {
       const data = body.data || {};
       if (data.found === true && data.building?.bin) {
         const list = Array.isArray(data.containments) ? data.containments : [];
-        setFoundBin(String(data.building.bin));
+        setBuilding(data.building);
         setContainments(list);
         if (list.length === 1) {
           setSelectedContainmentId(String(list[0].id));
         }
+      } else if (data.found === false) {
+        setNoBuilding(true);
       } else {
-        setLookupMessage(
-          body.message || 'No building found at this location. Tap another point.',
-        );
+        setLookupMessage(body.message || 'Failed to look up building.');
       }
     } catch (err) {
       if (seq !== lookupSeqRef.current) {
@@ -159,6 +173,18 @@ const AnfResolveMapScreen = ({ navigation, route }) => {
       }
     }
   };
+
+  const handleAddBuilding = () =>
+    navigation.navigate(ROUTES.add_building, {
+      buildingCoords: squareAround(tappedPoint),
+      anfApplication: application,
+    });
+
+  const handleAddContainment = () =>
+    navigation.navigate(ROUTES.add_containment, {
+      bin: foundBin,
+      application,
+    });
 
   const handleResolve = async () => {
     if (!foundBin || !selectedContainmentId) {
@@ -312,50 +338,94 @@ const AnfResolveMapScreen = ({ navigation, route }) => {
                 </View>
               ) : foundBin ? (
                 <View>
-                  <Text style={styles.binValue}>BIN: {foundBin}</Text>
-                  {containments.length === 0 ? (
-                    <Text style={styles.errorText}>
-                      No containment is connected to this building.
+                  <ScrollView style={styles.details}>
+                    <Text style={styles.binValue}>BIN: {foundBin}</Text>
+                    <InfoRow label="Owner" value={building.owner_name} />
+                    <InfoRow label="Ward No" value={building.ward} />
+                    <InfoRow label="House No" value={building.house_number} />
+                    <InfoRow label="Road Code" value={building.road_code} />
+                    <InfoRow label="Floors" value={building.floor_count} />
+                    <InfoRow label="Structure" value={building.structure_type} />
+
+                    <Text style={styles.sectionTitle}>
+                      {getLabel('Containment Info')}
                     </Text>
-                  ) : (
-                    <ScrollView style={styles.containmentList}>
-                      {containments.map(c => {
-                        const cid = String(c.id);
-                        return (
-                          <TouchableOpacity
-                            key={cid}
-                            style={styles.containmentRow}
+                    {containments.length === 0 ? (
+                      <Text style={styles.warningText}>
+                        {getLabel('No containment linked to this building.')}
+                      </Text>
+                    ) : null}
+                    {containments.map(c => {
+                      const cid = String(c.id);
+                      return (
+                        <TouchableOpacity
+                          key={cid}
+                          style={styles.containmentRow}
+                          onPress={() => setSelectedContainmentId(cid)}
+                        >
+                          <RadioButton
+                            value={cid}
+                            status={
+                              selectedContainmentId === cid
+                                ? 'checked'
+                                : 'unchecked'
+                            }
                             onPress={() => setSelectedContainmentId(cid)}
-                          >
-                            <RadioButton
-                              value={cid}
-                              status={
-                                selectedContainmentId === cid
-                                  ? 'checked'
-                                  : 'unchecked'
-                              }
-                              onPress={() => setSelectedContainmentId(cid)}
-                            />
-                            <View style={styles.containmentInfo}>
-                              <Text style={styles.containmentId}>{cid}</Text>
-                              <Text style={styles.containmentMeta}>
-                                {c.type || 'Unknown type'} • Size:{' '}
-                                {c.size ?? 'N/A'}
-                              </Text>
-                            </View>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </ScrollView>
+                          />
+                          <View style={styles.containmentInfo}>
+                            <Text style={styles.containmentId}>{cid}</Text>
+                            <Text style={styles.containmentMeta}>
+                              {c.type || 'Unknown type'} • {c.size ?? 'N/A'} m³
+                            </Text>
+                            <Text style={styles.containmentMeta}>
+                              Constructed: {c.construction_date || 'N/A'}
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </ScrollView>
+                  {containments.length > 0 ? (
+                    <Button
+                      mode="contained"
+                      icon="check-circle"
+                      loading={resolving}
+                      disabled={resolving || !selectedContainmentId}
+                      onPress={handleResolve}
+                      style={styles.resolveBtn}
+                    >
+                      {getLabel('Select This Building')}
+                    </Button>
+                  ) : (
+                    <Button
+                      mode="contained"
+                      icon="plus-circle"
+                      onPress={handleAddContainment}
+                      style={styles.resolveBtn}
+                    >
+                      {getLabel('Add Containment')}
+                    </Button>
                   )}
+                </View>
+              ) : noBuilding ? (
+                <View>
+                  <Text style={styles.binValue}>
+                    {getLabel('No Building Found')}
+                  </Text>
+                  <Text style={styles.statusText}>
+                    {getLabel('No building record exists at this location.')}
+                    {`\n${tappedPoint.latitude.toFixed(5)}, ${tappedPoint.longitude.toFixed(5)}`}
+                  </Text>
                   <Button
                     mode="contained"
-                    loading={resolving}
-                    disabled={resolving || !selectedContainmentId}
-                    onPress={handleResolve}
+                    icon="home-plus"
+                    onPress={handleAddBuilding}
                     style={styles.resolveBtn}
                   >
-                    Confirm & Resolve ANF
+                    {getLabel('Add Building & Containment')}
+                  </Button>
+                  <Button mode="text" onPress={handleClearMarker}>
+                    {getLabel('Cancel')}
                   </Button>
                 </View>
               ) : lookupMessage ? (
@@ -419,9 +489,36 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     marginBottom: 4,
   },
-  containmentList: {
-    maxHeight: 120,
-    marginBottom: 6,
+  details: {
+    maxHeight: 300,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 3,
+  },
+  infoLabel: {
+    fontSize: 13,
+    color: COLORS.darkGrey,
+  },
+  infoValue: {
+    fontSize: 13,
+    color: COLORS.text,
+    flexShrink: 1,
+    textAlign: 'right',
+  },
+  sectionTitle: {
+    marginTop: 10,
+    marginBottom: 4,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  warningText: {
+    padding: 8,
+    borderRadius: 6,
+    backgroundColor: '#FEF3C7',
+    color: '#92400E',
+    fontSize: 13,
   },
   containmentRow: {
     flexDirection: 'row',

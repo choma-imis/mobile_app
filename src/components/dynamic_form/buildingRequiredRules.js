@@ -15,13 +15,11 @@ const unlessToiletUse = {
 };
 
 const REQUIRED_RULES = {
-  // The server stores this as an integer and rejects a leading zero
   owner_contact: {
     input_type: 'tel',
-    pattern: /^[1-9]\d*$/,
+    pattern: /^\+?\d{1,15}$/,
     pattern_message:
-      'Owner Contact Number must be digits only, without the leading 0',
-    help_text: 'Digits only, without the leading 0',
+      'Owner Contact Number must be up to 15 digits, optionally starting with +',
   },
   main_building: { required: true },
   geom: { required: true },
@@ -47,13 +45,3 @@ export const applyBuildingRequiredRules = entries =>
       ? { ...entry, ...REQUIRED_RULES[entry.name] }
       : entry,
   );
-
-/**
- * The form no longer asks for household_served, yet storeBuilding still
- * requires it. The server counts households itself and starts every new
- * building at 0, so 0 is sent.
- */
-export const withHouseholdServed = (entries, payload) =>
-  entries.some(entry => entry.name === 'household_served')
-    ? payload
-    : { ...payload, household_served: 0 };

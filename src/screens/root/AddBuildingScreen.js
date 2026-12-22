@@ -20,12 +20,13 @@ import {
   normalizeFormEntries,
   validateForm,
 } from '../../components/dynamic_form/formRules';
-import {
-  applyBuildingRequiredRules,
-  withHouseholdServed,
-} from '../../components/dynamic_form/buildingRequiredRules';
+import { applyAnfBuildingRules } from '../../components/dynamic_form/anfRules';
+import { applyBuildingRequiredRules } from '../../components/dynamic_form/buildingRequiredRules';
+import { resolveAnfApplication } from '../../service/supervisor_service';
+import { ROUTES } from '../../core/constants/routes';
 import {
   getBuildingFormFields,
+  getContainmentsByBin,
   storeBuilding,
 } from '../../service/building_service';
 import { resetBuildingCoords } from '../../store/slices/map.slice';
@@ -81,6 +82,8 @@ const AddBuildingScreen = ({ navigation, route }) => {
   const getLabel = key => contentsLabel?.[key] || key;
 
   const buildingCoords = route?.params?.buildingCoords || null;
+  // Set when the building is added to resolve an ANF application
+  const anfApplication = route?.params?.anfApplication || null;
 
   const [entries, setEntries] = useState([]);
   const [values, setValues] = useState({});
@@ -113,7 +116,10 @@ const AddBuildingScreen = ({ navigation, route }) => {
         });
       }
 
-      const formEntries = applyBuildingRequiredRules(normalized);
+      const requiredEntries = applyBuildingRequiredRules(normalized);
+      const formEntries = anfApplication
+        ? applyAnfBuildingRules(requiredEntries)
+        : requiredEntries;
       let initial = initializeFormValues(formEntries);
 
       if (buildingCoords && buildingCoords.length >= 3) {
@@ -150,7 +156,7 @@ const AddBuildingScreen = ({ navigation, route }) => {
     } finally {
       setLoading(false);
     }
-  }, [buildingCoords]);
+  }, [buildingCoords, anfApplication]);
 
   useEffect(() => {
     loadFormFields();
@@ -173,6 +179,53 @@ const AddBuildingScreen = ({ navigation, route }) => {
     [entries],
   );
 
+  // The building is already saved here, so a failure only retries the link:
+  // submitting the form again would create a second building.
+  const linkAnfApplication = async bin => {
+    try {
+      const [containment] = await getContainmentsByBin(bin);
+      if (!containment) {
+        throw new Error('The new building has no containment.');
+      }
+      await resolveAnfApplication(anfApplication.id, {
+        bin,
+        containment_id: containment.id,
+      });
+      Alert.alert(
+        getLabel('ANF Resolved'),
+        `Building ${bin} was created and linked to Application #${anfApplication.id}.`,
+        [
+          {
+            text: getLabel('OK'),
+            onPress: () =>
+              navigation.navigate({
+                name: ROUTES.application_list,
+                merge: true,
+              }),
+          },
+        ],
+        { cancelable: false },
+      );
+    } catch (err) {
+      Alert.alert(
+        getLabel('Building saved, but not linked'),
+        `Building ${bin} was created, but Application #${
+          anfApplication.id
+        } could not be linked to it.\n${
+          err?.response?.data?.message || err.message
+        }`,
+        [
+          { text: getLabel('Back to Map'), onPress: () => navigation.goBack() },
+          {
+            text: getLabel('Retry'),
+            onPress: () => linkAnfApplication(bin),
+          },
+        ],
+        { cancelable: false },
+      );
+    }
+  };
+
   const handleSubmit = async () => {
     const { isValid, errors: validationErrors } = validateForm(entries, values);
     if (!isValid) {
@@ -184,10 +237,7 @@ const AddBuildingScreen = ({ navigation, route }) => {
 
     setSubmitting(true);
     try {
-      const visiblePayload = withHouseholdServed(
-        entries,
-        buildVisiblePayload(entries, values),
-      );
+      const visiblePayload = buildVisiblePayload(entries, values);
       const formData = new FormData();
 
       Object.entries(visiblePayload).forEach(([key, val]) => {
@@ -210,6 +260,11 @@ const AddBuildingScreen = ({ navigation, route }) => {
       const response = await storeBuilding(formData);
       const resData = response?.data || {};
       const generatedBin = resData.bin_generated || resData.data?.bin;
+
+      if (anfApplication) {
+        await linkAnfApplication(String(generatedBin));
+        return;
+      }
 
       if (buildingCoords) {
         dispatch(resetBuildingCoords());
@@ -261,7 +316,11 @@ const AddBuildingScreen = ({ navigation, route }) => {
 
   return (
     <View style={styles.container}>
-      <Header title={getLabel('Add Building')} />
+      <Header
+        title={getLabel(
+          anfApplication ? 'Add Building & Containment' : 'Add Building',
+        )}
+      />
 
       {loading ? (
         <View style={styles.centered}>
@@ -283,9 +342,15 @@ const AddBuildingScreen = ({ navigation, route }) => {
           {buildingCoords && buildingCoords.length >= 3 ? (
             <Card style={styles.bannerCard}>
               <Card.Content>
-                <Text style={styles.bannerTitle}>Footprint Attached</Text>
+                <Text style={styles.bannerTitle}>
+                  {anfApplication
+                    ? `For ANF Application #${anfApplication.id}`
+                    : 'Footprint Attached'}
+                </Text>
                 <Text style={styles.bannerSubtitle}>
-                  {buildingCoords.length} polygon vertices captured from map.
+                  {anfApplication
+                    ? 'An approximate 10 m footprint is attached at the point you tapped. Replace it below if you have the KML.'
+                    : `${buildingCoords.length} polygon vertices captured from map.`}
                 </Text>
               </Card.Content>
             </Card>

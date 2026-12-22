@@ -44,6 +44,7 @@ export const ROUTES = {
   sludge_collection_list: 'sludge_collection_list',
   sludge_disposal_form: 'sludge_disposal_form',
   anf_resolve_map: 'anf_resolve_map',
+  add_containment: 'add_containment',
 
   // ***** end of root stack screens ******
 };
