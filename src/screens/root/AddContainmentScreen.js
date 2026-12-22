@@ -115,7 +115,7 @@ const AddContainmentScreen = ({ navigation, route }) => {
 
   return (
     <View style={styles.container}>
-      <Header title={`${getLabel('Add Containment')} - BIN ${bin}`} />
+      <Header title={getLabel('Add Containment')} />
 
       {loading ? (
         <View style={styles.centered}>
@@ -133,6 +133,9 @@ const AddContainmentScreen = ({ navigation, route }) => {
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
+          <Text style={styles.context}>
+            {`BIN ${bin} · Application #${application.id}`}
+          </Text>
           {entries.map(entry => (
             <DynamicFieldRenderer
               key={entry.key}
@@ -179,6 +182,11 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: SPACINGS.md,
     paddingBottom: 40,
+  },
+  context: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.primary,
   },
   submit: {
     marginTop: 20,

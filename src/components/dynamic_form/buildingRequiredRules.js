@@ -45,3 +45,17 @@ export const applyBuildingRequiredRules = entries =>
       ? { ...entry, ...REQUIRED_RULES[entry.name] }
       : entry,
   );
+
+/**
+ * The form no longer asks for household_served. Servers without the 21 December
+ * update still require it, and newer ones only check that
+ * household_with_private_toilet does not exceed it. The server stores 0 either
+ * way, so this value only has to pass both checks.
+ */
+export const withHouseholdServed = (entries, payload) =>
+  entries.some(entry => entry.name === 'household_served')
+    ? payload
+    : {
+        ...payload,
+        household_served: Number(payload.household_with_private_toilet) || 0,
+      };

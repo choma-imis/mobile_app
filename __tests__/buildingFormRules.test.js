@@ -5,7 +5,10 @@ import {
   normalizeFormEntries,
   validateForm,
 } from '../src/components/dynamic_form/formRules';
-import { applyBuildingRequiredRules } from '../src/components/dynamic_form/buildingRequiredRules';
+import {
+  applyBuildingRequiredRules,
+  withHouseholdServed,
+} from '../src/components/dynamic_form/buildingRequiredRules';
 
 const field = (name, extra = {}) => ({
   name,
@@ -173,4 +176,17 @@ test('owner contact follows the server rule', () => {
   expect(check('+260970000000')).toBeUndefined();
   expect(check('097-000')).toBeDefined();
   expect(check('1234567890123456')).toBeDefined();
+});
+
+describe('household_served works before and after the 21 December server update', () => {
+  const entries = normalizeFormEntries({ form_fields: [field('tax_code')] });
+  test('is always sent', () => {
+    expect(withHouseholdServed(entries, {}).household_served).toBe(0);
+  });
+  test('is never below the households with a private toilet', () => {
+    expect(
+      withHouseholdServed(entries, { household_with_private_toilet: '3' })
+        .household_served,
+    ).toBe(3);
+  });
 });

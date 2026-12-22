@@ -21,7 +21,10 @@ import {
   validateForm,
 } from '../../components/dynamic_form/formRules';
 import { applyAnfBuildingRules } from '../../components/dynamic_form/anfRules';
-import { applyBuildingRequiredRules } from '../../components/dynamic_form/buildingRequiredRules';
+import {
+  applyBuildingRequiredRules,
+  withHouseholdServed,
+} from '../../components/dynamic_form/buildingRequiredRules';
 import { resolveAnfApplication } from '../../service/supervisor_service';
 import { ROUTES } from '../../core/constants/routes';
 import {
@@ -237,7 +240,10 @@ const AddBuildingScreen = ({ navigation, route }) => {
 
     setSubmitting(true);
     try {
-      const visiblePayload = buildVisiblePayload(entries, values);
+      const visiblePayload = withHouseholdServed(
+        entries,
+        buildVisiblePayload(entries, values),
+      );
       const formData = new FormData();
 
       Object.entries(visiblePayload).forEach(([key, val]) => {
